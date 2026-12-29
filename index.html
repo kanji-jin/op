@@ -253,16 +253,13 @@ textarea.inp{min-height:110px;line-height:1.6;resize:vertical}
 .calw,.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .calw span{text-align:center;font-size:12px;color:var(--fg-2);padding:4px 0}
 .calw span:first-child{color:#c8573f}
-.cd{position:relative;aspect-ratio:1/1.12;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;font-size:13px;color:var(--fg-2);border:1px solid transparent;background:none;font-family:inherit}
+.cd{position:relative;min-height:46px;gap:2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;font-size:13px;color:var(--fg-2);border:1px solid transparent;background:none;font-family:inherit}
 .cd.pad{visibility:hidden}
 .cd.today .dn{color:var(--fg);font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .cd.has{background:var(--surface);border-color:var(--line);color:var(--fg);cursor:pointer}
-.cd.has .dk{font-family:var(--font-kanji);font-weight:700;font-size:14px;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;max-width:100%}
-.cd .dc{position:absolute;top:3px;right:4px;font-size:10px;font-weight:800;color:var(--point-text)}
+.cd .dc{font-size:12px;line-height:1.1;font-weight:800;color:var(--point-text)}
 .cd.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-.cd.on .dc{color:var(--point)}
-.calrec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
-.calrec .lab{width:100%;font-size:12.5px;color:var(--fg-2)}
+.cd.on .dc{color:var(--bg)}
 .prrow{padding:12px 2px;border-bottom:1px solid var(--line)}
 .prrow:last-child{border-bottom:0}
 .prtop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -806,22 +803,21 @@ function openCal(){
   openSheet(calBuild);
 }
 function calBuild(){
-  const b=curBook(),cnt=new Map(),chs=new Map(); let unknown=0;
-  b.kanji.forEach(k=>{ const d=kDay(k); if(!d){unknown++;return;} cnt.set(d,(cnt.get(d)||0)+1); if(!chs.has(d)) chs.set(d,[]); chs.get(d).push(k.ch); });
+  const b=curBook(),cnt=new Map(); let unknown=0;
+  b.kanji.forEach(k=>{ const d=kDay(k); if(!d){unknown++;return;} cnt.set(d,(cnt.get(d)||0)+1); });
   const [y,m]=ui.calM.split('-').map(Number),first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),today=dayKey(Date.now());
   let cells='';
   for(let i=0;i<first;i++) cells+='<span class="cd pad"></span>';
   for(let d=1;d<=days;d++){
     const v=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,n=cnt.get(v)||0;
     const cls=`cd${n?' has':''}${v===today?' today':''}${v===ui.day?' on':''}`;
-    cells+=n?`<button class="${cls}" data-act="cal-day" data-v="${v}" aria-label="${m}월 ${d}일 한자 ${n}개"><span class="dn">${d}</span><span class="dk" lang="ja">${esc(chs.get(v).slice(0,2).join(''))}</span><span class="dc">${n}</span></button>`
+    cells+=n?`<button class="${cls}" data-act="cal-day" data-v="${v}" aria-label="${m}월 ${d}일 한자 ${n}개"><span class="dn">${d}</span><span class="dc">${n}</span></button>`
              :`<span class="${cls}"><span class="dn">${d}</span></span>`;
   }
-  const recent=[...cnt.keys()].sort().reverse().slice(0,6);
   return {title:'추가한 날짜',body:`<div class="calhd"><button class="iconbtn" data-act="cal-mon" data-v="-1" aria-label="이전 달">${ic('chevL',22,2.2)}</button><b>${y}년 ${m}월</b><button class="iconbtn" data-act="cal-mon" data-v="1" aria-label="다음 달">${ic('chevR',22,2.2)}</button></div>
     <div class="calw">${['일','월','화','수','목','금','토'].map(w=>`<span>${w}</span>`).join('')}</div>
     <div class="calg">${cells}</div>
-    ${recent.length?`<div class="calrec"><span class="lab">최근에 추가한 날</span>${recent.map(v=>`<button class="chip" data-act="cal-day" data-v="${v}" aria-pressed="${v===ui.day}">${esc(dayLabel(v))} · ${cnt.get(v)}개</button>`).join('')}</div>`:'<p class="muted" style="margin-top:12px">아직 날짜가 있는 한자가 없어요.</p>'}
+    ${cnt.size?'':'<p class="muted" style="margin-top:12px">아직 날짜가 있는 한자가 없어요.</p>'}
     ${unknown?`<p class="muted" style="margin-top:10px;font-size:12.5px">날짜를 알 수 없는 한자 ${unknown}개는 달력에 나오지 않아요.</p>`:''}`,
     foot:`<button class="btn wide" data-act="cal-all">${ui.day?'날짜 보기 끄고 전체 보기':'닫기'}</button>`};
 }
@@ -852,8 +848,8 @@ function renderQuiz(){
       <div class="prow"><label for="q-n">문제 수</label><div class="nrow"><input class="inp" id="q-n" type="number" inputmode="numeric" min="1" max="500" placeholder="전부" value="${q.n>0?q.n:''}"><button class="chip" data-act="qn-all" aria-pressed="${q.n===0}">전부</button></div></div>
       ${segRow('출제 순서','shuffle',[[1,'랜덤'],[0,'순서대로']],q.shuffle?1:0)}
     </div>
-    <button class="modecard" data-act="start" data-mode="guess"><span class="flow"><span class="tile kj" lang="ja">愛</span>${ic('arrow',16)}<span class="tile">뜻·음</span></span><span class="tx"><b>뜻·음 맞추기</b><span>한자만 보고 뜻과 음을 직접 써요. 뜻이 비슷하면 정답으로 쳐요.</span></span><span class="badge">${cnt}문제</span></button>
-    <button class="modecard" data-act="start" data-mode="write"><span class="flow"><span class="tile">사랑 애</span>${ic('arrow',16)}<span class="tile kj" lang="ja">愛</span></span><span class="tx"><b>한자 쓰기</b><span>뜻과 음을 보고 손가락으로 한자를 써요.</span></span><span class="badge">${cnt}문제</span></button>
+    <button class="modecard" data-act="start" data-mode="guess"><span class="flow"><span class="tile kj" lang="ja">愛</span>${ic('arrow',16)}<span class="tile">뜻·음</span></span><span class="tx"><b>뜻·음 맞추기</b></span><span class="badge">${cnt}문제</span></button>
+    <button class="modecard" data-act="start" data-mode="write"><span class="flow"><span class="tile">사랑 애</span>${ic('arrow',16)}<span class="tile kj" lang="ja">愛</span></span><span class="tx"><b>한자 쓰기</b></span><span class="badge">${cnt}문제</span></button>
   </div>`;
 }
 function renderSettings(){
@@ -28467,7 +28463,7 @@ function similarBox(k){
 }
 const memLabel=k=>k.mem?'암기 표시 풀기':'암기 완료로 표시';
 function resultBox(k,ok,extra){
-  return `<div class="resbox ${ok?'good':'bad'}" role="status"><div class="rt">${ic(ok?'check':'close',18,3)}<span>${ok?'정답이에요':'정답은 이거예요'}</span></div><div class="ra"><span class="kj" lang="ja">${esc(k.ch)}</span></div>${extra||''}${k.words.length?`<div class="words">${k.words.map(x=>wordRow(x,k.ch)).join('')}</div>`:''}</div>`;
+  return `<div class="resbox ${ok?'good':'bad'}" role="status"><div class="rt">${ic(ok?'check':'close',18,3)}<span>${ok?'정답이에요':'정답은 이거예요'}</span></div><div class="ra"><span class="kj" lang="ja">${esc(k.ch)}</span><div style="min-width:0;overflow-wrap:anywhere"><div class="am">${esc(k.mean)}</div><div class="ao">${esc(k.on)}</div></div></div>${extra||''}${k.words.length?`<div class="words">${k.words.map(x=>wordRow(x,k.ch)).join('')}</div>`:''}</div>`;
 }
 const memBtn=k=>`<button class="btn" data-act="ses-mem" aria-pressed="${!!k.mem}">${ic('check',18,2.6)}<span>${k.mem?'암기 해제':'암기 완료'}</span></button>`;
 function nextFoot(){ const last=ses.i>=ses.ids.length-1,k=curQ(); $('#sfoot').innerHTML=`${k?memBtn(k):''}<button class="btn primary" data-act="ses-next">${last?'결과 보기':'다음'}</button>`; }
@@ -28476,7 +28472,7 @@ function finishGuess(ok,extra){
   const i=$('#a-ans'); if(i){ i.disabled=true; i.classList.add(ok?'ok':'ng'); } const e=$('#a-err'); if(e) e.textContent='';
   if(ok){ try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){} } else { try{ if(navigator.vibrate) navigator.vibrate([20,40,20]); }catch(_){} }
   $('#res').innerHTML=resultBox(k,ok,extra)+(ok?'':similarBox(k)); const rb=$('#res .resbox'); if(rb) rb.classList.add('anim'); nextFoot(); updHint();
-  $('#res').scrollIntoView({block:'nearest',behavior:'smooth'});
+  (rb||$('#res')).scrollIntoView({block:'start',behavior:'smooth'});
 }
 /* 뜻은 대충 비슷하면 정답:
    같음 / 서로 포함 / 앞 두 글자 이상 같음 / 오타(자모 1~2개 차이) / 같은 한자의 다른 훈 /
@@ -28714,8 +28710,8 @@ function quizSel(){
   const pv=ks.slice(0,10).map(k=>k.ch).join(' ')+(ks.length>10?' …':'');
   openSheet(()=>({title:`선택한 ${ks.length}개로 시험보기`,
     body:`<p class="muted" lang="ja" style="margin-bottom:12px;font-family:var(--font-kanji);font-weight:700;font-size:18px;letter-spacing:.1em;color:var(--fg)">${esc(pv)}</p>
-      <button class="modecard" data-act="selq-go" data-mode="guess"><span class="flow"><span class="tile kj" lang="ja">愛</span>${ic('arrow',16)}<span class="tile">뜻·음</span></span><span class="tx"><b>뜻·음 맞추기</b><span>한자만 보고 뜻과 음을 직접 써요.</span></span><span class="badge">${ks.length}문제</span></button>
-      <button class="modecard" data-act="selq-go" data-mode="write"><span class="flow"><span class="tile">사랑 애</span>${ic('arrow',16)}<span class="tile kj" lang="ja">愛</span></span><span class="tx"><b>한자 쓰기</b><span>뜻과 음을 보고 손가락으로 한자를 써요.</span></span><span class="badge">${ks.length}문제</span></button>
+      <button class="modecard" data-act="selq-go" data-mode="guess"><span class="flow"><span class="tile kj" lang="ja">愛</span>${ic('arrow',16)}<span class="tile">뜻·음</span></span><span class="tx"><b>뜻·음 맞추기</b></span><span class="badge">${ks.length}문제</span></button>
+      <button class="modecard" data-act="selq-go" data-mode="write"><span class="flow"><span class="tile">사랑 애</span>${ic('arrow',16)}<span class="tile kj" lang="ja">愛</span></span><span class="tx"><b>한자 쓰기</b></span><span class="badge">${ks.length}문제</span></button>
       <p class="muted" style="text-align:center;margin-top:4px">순서는 랜덤으로 섞여요.</p>`}));
 }
 /* 선택한 한자를 "오답노트" 단어장으로 옮겨요 (없으면 새로 만들어요). 오답노트에 이미 있는 한자는 겹치지 않게 빼고 옮겨요. */
